@@ -674,7 +674,7 @@ elif menu == "Cluster Kecamatan":
         "penilaian baik atau buruk suatu kecamatan."
     )
 
-    indikator_klaster = st.multiselect(
+    indikator_cluster = st.multiselect(
         "Pilih indikator (minimal 2):",
         kolom_indikator,
         default=kolom_indikator[:min(4, len(kolom_indikator))]
@@ -686,7 +686,7 @@ elif menu == "Cluster Kecamatan":
 
     # K-Means tidak dapat memproses data kosong
     data_k = (
-        df_gabungan[[KOLOM_KECAMATAN] + indikator_klaster]
+        df_gabungan[[KOLOM_KECAMATAN] + indikator_cluster]
         .dropna()
         .reset_index(drop=True)
     )
@@ -703,9 +703,9 @@ elif menu == "Cluster Kecamatan":
         st.stop()
 
     # 1) Standardisasi (z-score) agar skala indikator seimbang
-    X = StandardScaler().fit_transform(data_k[indikator_klaster])
+    X = StandardScaler().fit_transform(data_k[indikator_cluster])
 
-    # 2) Evaluasi jumlah klaster: WSS (elbow) dan Silhouette
+    # 2) Evaluasi jumlah cluster: WSS (elbow) dan Silhouette
     k_maks = min(6, len(data_k) - 1)
     baris = []
     for k in range(2, k_maks + 1):
@@ -724,11 +724,11 @@ elif menu == "Cluster Kecamatan":
         f"Nilai Silhouette tertinggi terdapat pada K = {k_saran}."
     )
 
-    k_pilih = st.slider("Jumlah klaster (K)", 2, k_maks, k_saran)
+    k_pilih = st.slider("Jumlah cluster (K)", 2, k_maks, k_saran)
 
     # 3) K-Means final
     model = KMeans(n_clusters=k_pilih, n_init=25, random_state=42)
-    data_k["Klaster"] = (model.fit_predict(X) + 1).astype(str)
+    data_k["Cluster"] = (model.fit_predict(X) + 1).astype(str)
 
     st.metric(
         "Rata-rata Silhouette",
@@ -743,24 +743,24 @@ elif menu == "Cluster Kecamatan":
     fig = px.scatter(
         data_k, x="Dim1", y="Dim2",
         color="Klaster", text=KOLOM_KECAMATAN,
-        title="Sebaran Kecamatan Berdasarkan Klaster",
+        title="Sebaran Kecamatan Berdasarkan Cluster",
         template="plotly_white"
     )
     fig.update_traces(textposition="top center", marker_size=11)
     st.plotly_chart(fig, use_container_width=True)
 
-    # 5) Anggota dan profil tiap klaster
-    st.subheader("Anggota Klaster")
+    # 5) Anggota dan profil tiap cluster
+    st.subheader("Anggota Cluster")
     st.dataframe(
-        data_k[[KOLOM_KECAMATAN, "Klaster"]].sort_values(
-            ["Klaster", KOLOM_KECAMATAN]
+        data_k[[KOLOM_KECAMATAN, "Cluster"]].sort_values(
+            ["Cluster", KOLOM_KECAMATAN]
         ),
         hide_index=True, use_container_width=True
     )
 
     st.subheader("Profil Klaster (rata-rata indikator)")
     profil_k = (
-        data_k.groupby("Klaster")[indikator_klaster]
+        data_k.groupby("Cluster")[indikator_klaster]
         .mean().round(2).reset_index()
     )
     profil_k.insert(
@@ -770,8 +770,8 @@ elif menu == "Cluster Kecamatan":
     st.dataframe(profil_k, hide_index=True, use_container_width=True)
 
     tampilkan_download(
-        data_k[[KOLOM_KECAMATAN, "Klaster"]],
-        "hasil_klaster_kecamatan.csv"
+        data_k[[KOLOM_KECAMATAN, "Cluster"]],
+        "hasil_cluster_kecamatan.csv"
     )
     
 
