@@ -3,6 +3,10 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 from pathlib import Path
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from sklearn.decomposition import PCA
+from sklearn.metrics import silhouette_score
 
 # =====================================================
 # 1. KONFIGURASI DASHBOARD
@@ -655,6 +659,120 @@ elif menu == "Bandingkan":
             "perbandingan_kecamatan.csv"
         )
 
+# =====================================================
+# HALAMAN KLASTER KECAMATAN (K-MEANS)
+# =====================================================
+
+elif menu == "Klaster Kecamatan":
+
+    st.header("Pengelompokan Kecamatan (K-Means)")
+
+    st.markdown(
+        "Kecamatan dikelompokkan berdasarkan kemiripan nilai "
+        "indikator yang dipilih. Hasil pengelompokan bukan "
+        "penilaian baik atau buruk suatu kecamatan."
+    )
+
+    indikator_klaster = st.multiselect(
+        "Pilih indikator (minimal 2):",
+        kolom_indikator,
+        default=kolom_indikator[:min(4, len(kolom_indikator))]
+    )
+
+    if len(indikator_klaster) < 2:
+        st.warning("Pilih minimal 2 indikator.")
+        st.stop()
+
+    # K-Means tidak dapat memproses data kosong
+    data_k = (
+        df_gabungan[[KOLOM_KECAMATAN] + indikator_klaster]
+        .dropna()
+        .reset_index(drop=True)
+    )
+
+    dibuang = len(df_gabungan) - len(data_k)
+    if dibuang > 0:
+        st.caption(
+            f"{dibuang} kecamatan tidak diikutkan karena "
+            "ada nilai indikator yang kosong."
+        )
+
+    if len(data_k) < 5:
+        st.warning("Data terlalu sedikit untuk dikelompokkan.")
+        st.stop()
+
+    # 1) Standardisasi (z-score) agar skala indikator seimbang
+    X = StandardScaler().fit_transform(data_k[indikator_klaster])
+
+    # 2) Evaluasi jumlah klaster: WSS (elbow) dan Silhouette
+    k_maks = min(6, len(data_k) - 1)
+    baris = []
+    for k in range(2, k_maks + 1):
+        m = KMeans(n_clusters=k, n_init=25, random_state=42).fit(X)
+        baris.append({
+            "K": k,
+            "WSS": round(m.inertia_, 3),
+            "Silhouette": round(silhouette_score(X, m.labels_), 3)
+        })
+    df_eval = pd.DataFrame(baris)
+    k_saran = int(df_eval.loc[df_eval["Silhouette"].idxmax(), "K"])
+
+    st.subheader("Evaluasi Jumlah Klaster")
+    st.dataframe(df_eval, hide_index=True, use_container_width=True)
+    st.caption(
+        f"Nilai Silhouette tertinggi terdapat pada K = {k_saran}."
+    )
+
+    k_pilih = st.slider("Jumlah klaster (K)", 2, k_maks, k_saran)
+
+    # 3) K-Means final
+    model = KMeans(n_clusters=k_pilih, n_init=25, random_state=42)
+    data_k["Klaster"] = (model.fit_predict(X) + 1).astype(str)
+
+    st.metric(
+        "Rata-rata Silhouette",
+        f"{silhouette_score(X, model.labels_):.3f}"
+    )
+
+    # 4) Visualisasi sebaran (PCA hanya untuk menggambar 2D)
+    komponen = PCA(n_components=2).fit_transform(X)
+    data_k["Dim1"] = komponen[:, 0]
+    data_k["Dim2"] = komponen[:, 1]
+
+    fig = px.scatter(
+        data_k, x="Dim1", y="Dim2",
+        color="Klaster", text=KOLOM_KECAMATAN,
+        title="Sebaran Kecamatan Berdasarkan Klaster",
+        template="plotly_white"
+    )
+    fig.update_traces(textposition="top center", marker_size=11)
+    st.plotly_chart(fig, use_container_width=True)
+
+    # 5) Anggota dan profil tiap klaster
+    st.subheader("Anggota Klaster")
+    st.dataframe(
+        data_k[[KOLOM_KECAMATAN, "Klaster"]].sort_values(
+            ["Klaster", KOLOM_KECAMATAN]
+        ),
+        hide_index=True, use_container_width=True
+    )
+
+    st.subheader("Profil Klaster (rata-rata indikator)")
+    profil_k = (
+        data_k.groupby("Klaster")[indikator_klaster]
+        .mean().round(2).reset_index()
+    )
+    profil_k.insert(
+        1, "Jumlah Kecamatan",
+        data_k.groupby("Klaster").size().values
+    )
+    st.dataframe(profil_k, hide_index=True, use_container_width=True)
+
+    tampilkan_download(
+        data_k[[KOLOM_KECAMATAN, "Klaster"]],
+        "hasil_klaster_kecamatan.csv"
+    )
+    
 
 # =====================================================
 # 11. HALAMAN DATA PER SHEET
