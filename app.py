@@ -680,7 +680,7 @@ elif menu == "Cluster Kecamatan":
         default=kolom_indikator[:min(4, len(kolom_indikator))]
     )
 
-    if len(indikator_klaster) < 2:
+    if len(indikator_cluster) < 2:
         st.warning("Pilih minimal 2 indikator.")
         st.stop()
 
