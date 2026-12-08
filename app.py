@@ -661,7 +661,7 @@ elif menu == "Bandingkan":
         )
 
 # =====================================================
-# HALAMAN KLASTER KECAMATAN (K-MEANS)
+# HALAMAN CLUSTER KECAMATAN (K-MEANS)
 # =====================================================
 
 elif menu == "Cluster Kecamatan":
@@ -688,7 +688,7 @@ elif menu == "Cluster Kecamatan":
     data_k = (
         df_gabungan[[KOLOM_KECAMATAN] + indikator_cluster]
         .dropna()
-        .reset_index(drop=True)
+        .reset_index(drop=True).copy()
     )
 
     dibuang = len(df_gabungan) - len(data_k)
@@ -718,7 +718,7 @@ elif menu == "Cluster Kecamatan":
     df_eval = pd.DataFrame(baris)
     k_saran = int(df_eval.loc[df_eval["Silhouette"].idxmax(), "K"])
 
-    st.subheader("Evaluasi Jumlah Klaster")
+    st.subheader("Evaluasi Jumlah Cluster")
     st.dataframe(df_eval, hide_index=True, use_container_width=True)
     st.caption(
         f"Nilai Silhouette tertinggi terdapat pada K = {k_saran}."
@@ -742,7 +742,7 @@ elif menu == "Cluster Kecamatan":
 
     fig = px.scatter(
         data_k, x="Dim1", y="Dim2",
-        color="Klaster", text=KOLOM_KECAMATAN,
+        color="Cluster", text=KOLOM_KECAMATAN,
         title="Sebaran Kecamatan Berdasarkan Cluster",
         template="plotly_white"
     )
