@@ -241,6 +241,7 @@ menu = st.sidebar.radio(
         "Peringkat",
         "Profil Kecamatan",
         "Bandingkan",
+        "Klaster",
         "Data per Sheet"
     ]
 )
