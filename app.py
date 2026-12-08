@@ -241,7 +241,7 @@ menu = st.sidebar.radio(
         "Peringkat",
         "Profil Kecamatan",
         "Bandingkan",
-        "Klaster",
+        "Cluster Kecamatan",
         "Data per Sheet"
     ]
 )
@@ -664,7 +664,7 @@ elif menu == "Bandingkan":
 # HALAMAN KLASTER KECAMATAN (K-MEANS)
 # =====================================================
 
-elif menu == "Klaster Kecamatan":
+elif menu == "Cluster Kecamatan":
 
     st.header("Pengelompokan Kecamatan (K-Means)")
 
