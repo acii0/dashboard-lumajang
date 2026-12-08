@@ -760,12 +760,12 @@ elif menu == "Cluster Kecamatan":
 
     st.subheader("Profil Klaster (rata-rata indikator)")
     profil_k = (
-        data_k.groupby("Cluster")[indikator_klaster]
+        data_k.groupby("Cluster")[indikator_cluster]
         .mean().round(2).reset_index()
     )
     profil_k.insert(
         1, "Jumlah Kecamatan",
-        data_k.groupby("Klaster").size().values
+        data_k.groupby("Cluster").size().values
     )
     st.dataframe(profil_k, hide_index=True, use_container_width=True)
 
