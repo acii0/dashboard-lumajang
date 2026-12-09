@@ -166,6 +166,79 @@ def tampilkan_kpi(df, kolom):
         f"sedangkan nilai terendah terdapat di {kec_min}."
     )
 
+def proses_fuzzy_cmeans(df, indikator, kolom_kecamatan="Kecamatan"):
+    # Mengambil data indikator yang dipilih
+    data = df[[kolom_kecamatan] + indikator].copy()
+
+    # Mengubah indikator menjadi numerik
+    for kolom in indikator:
+        data[kolom] = pd.to_numeric(data[kolom], errors="coerce")
+
+    # Menghapus baris yang memiliki data kosong
+    data = data.dropna(subset=indikator).reset_index(drop=True)
+
+    if len(data) < 3:
+        st.warning("Data tidak cukup untuk proses clustering.")
+        return
+
+    # Standardisasi data
+    scaler = StandardScaler()
+    X_scaled = scaler.fit_transform(data[indikator])
+
+    hasil_evaluasi = []
+    hasil_cluster = {}
+
+    # Menguji jumlah cluster K=2 sampai K=6
+    for k in range(2, 7):
+        if k >= len(data):
+            continue
+
+        centers, u, u0, d, jm, p, fpc = fuzz.cluster.cmeans(
+            X_scaled.T,
+            c=k,
+            m=2,
+            error=0.005,
+            maxiter=1000,
+            init=None,
+            seed=42
+        )
+
+        # Menentukan cluster berdasarkan keanggotaan terbesar
+        label = np.argmax(u, axis=0)
+
+        # Menghitung Silhouette
+        silhouette = silhouette_score(X_scaled, label)
+
+        hasil_evaluasi.append({
+            "Jumlah Cluster": k,
+            "Silhouette": silhouette,
+            "Partition Coefficient (FPC)": fpc
+        })
+
+        hasil_cluster[k] = {
+            "label": label,
+            "membership": u,
+            "centers": centers
+        }
+
+    evaluasi = pd.DataFrame(hasil_evaluasi)
+
+    # Memilih K berdasarkan nilai Silhouette tertinggi
+    k_terbaik = int(
+        evaluasi.loc[evaluasi["Silhouette"].idxmax(), "Jumlah Cluster"]
+    )
+
+    label_terbaik = hasil_cluster[k_terbaik]["label"]
+    membership = hasil_cluster[k_terbaik]["membership"]
+
+    # Tabel hasil cluster
+    data["Cluster FCM"] = label_terbaik + 1
+
+    # Menampilkan nilai keanggotaan setiap kecamatan
+    for i in range(k_terbaik):
+        data[f"Keanggotaan Cluster {i+1}"] = membership[i]
+
+    return evaluasi, data, k_terbaik
 
 # =====================================================
 # 4. MEMUAT DATA
@@ -228,6 +301,7 @@ if len(kolom_indikator) == 0:
 df_gabungan = df_gabungan.sort_values(
     KOLOM_KECAMATAN
 ).reset_index(drop=True)
+
 
 
 # =====================================================
@@ -775,7 +849,56 @@ elif menu == "Cluster Kecamatan":
         data_k[[KOLOM_KECAMATAN, "Cluster"]],
         "hasil_cluster_kecamatan.csv"
     )
-    
+
+st.subheader("Pengelompokan Menggunakan Fuzzy C-Means")
+
+if st.button("Jalankan Fuzzy C-Means"):
+    hasil = proses_fuzzy_cmeans(
+        df_cluster,
+        indikator_terpilih,
+        kolom_kecamatan="Kecamatan"
+    )
+
+    if hasil is not None:
+        evaluasi_fcm, hasil_fcm, k_terbaik_fcm = hasil
+
+        st.write("### Evaluasi Fuzzy C-Means")
+        st.dataframe(
+            evaluasi_fcm.style.format({
+                "Silhouette": "{:.3f}",
+                "Partition Coefficient (FPC)": "{:.3f}"
+            }),
+            use_container_width=True
+        )
+
+        st.success(
+            f"Jumlah cluster terbaik berdasarkan Silhouette: {k_terbaik_fcm}"
+        )
+
+        st.write("### Hasil Pengelompokan Kecamatan")
+        st.dataframe(hasil_fcm, use_container_width=True)
+
+        st.write("### Jumlah Kecamatan Setiap Cluster")
+        jumlah_cluster = (
+            hasil_fcm["Cluster FCM"]
+            .value_counts()
+            .sort_index()
+            .reset_index()
+        )
+        jumlah_cluster.columns = ["Cluster", "Jumlah Kecamatan"]
+
+        st.dataframe(jumlah_cluster, use_container_width=True)
+
+        st.write("### Grafik Hasil Pengelompokan")
+        fig = px.bar(
+            jumlah_cluster,
+            x="Cluster",
+            y="Jumlah Kecamatan",
+            color="Cluster",
+            text="Jumlah Kecamatan",
+            title="Jumlah Kecamatan pada Setiap Cluster FCM"
+        )
+        st.plotly_chart(fig, use_container_width=True)
 
 # =====================================================
 # 11. HALAMAN DATA PER SHEET
