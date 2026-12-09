@@ -11,42 +11,6 @@ from sklearn.decomposition import PCA
 from sklearn.metrics import silhouette_score
 
 # =====================================================
-# PALET WARNA BPS
-# =====================================================
-BPS_BLUE = "#004A99"
-BPS_ORANGE = "#F7941E"
-BPS_LIGHT_BLUE = "#00A9CE"
-BPS_GREEN = "#009B4D"
-BPS_RED = "#E31E24"
-BPS_PURPLE = "#8E44AD"
-
-BPS_COLORS = [
-    BPS_BLUE,
-    BPS_ORANGE,
-    BPS_GREEN,
-    BPS_RED,
-    BPS_PURPLE,
-    BPS_LIGHT_BLUE,
-]
-
-BPS_TEMPLATE = "plotly_white"
-
-def style_fig(fig, title=""):
-    """Biar semua grafik di dashboard gayanya sama kayak BPS."""
-    fig.update_layout(
-        template=BPS_TEMPLATE,
-        title=dict(text=title, font=dict(size=16, color="#222222", family="Arial")),
-        font=dict(family="Arial", size=12, color="#333333"),
-        plot_bgcolor="white",
-        paper_bgcolor="white",
-        xaxis=dict(gridcolor="#E5E5E5", linecolor="#CCCCCC"),
-        yaxis=dict(gridcolor="#E5E5E5", linecolor="#CCCCCC"),
-        legend=dict(bgcolor="white", bordercolor="#E5E5E5", borderwidth=1),
-        margin=dict(l=40, r=20, t=60, b=40),
-    )
-    return fig
-
-# =====================================================
 # 1. KONFIGURASI DASHBOARD
 # =====================================================
 
@@ -55,16 +19,6 @@ st.set_page_config(
     page_icon="📊",
     layout="wide"
 )
-
-# Biar header tabel juga biru BPS
-st.markdown("""
-<style>
-    [data-testid="stDataFrame"] thead th {
-        background-color: #004A99 !important;
-        color: white !important;
-    }
-</style>
-""", unsafe_allow_html=True)
 
 FILE_EXCEL = "data_indikator_penduduk.xlsx"
 KOLOM_KECAMATAN = "Kecamatan"
@@ -435,11 +389,13 @@ if menu == "Beranda":
         labels={
             KOLOM_KECAMATAN: "Kecamatan",
             indikator: indikator
-        },
-        color_discrete_sequence=[BPS_BLUE]
+        }
     )
-    fig = style_fig(fig, title=f"{indikator} per Kecamatan")
-    fig.update_layout(xaxis_tickangle=-45)
+
+    fig.update_layout(
+        xaxis_tickangle=-45,
+        template="plotly_white"
+    )
 
     st.plotly_chart(
         fig,
@@ -508,10 +464,12 @@ elif menu == "Peringkat":
         labels={
             indikator: indikator,
             KOLOM_KECAMATAN: "Kecamatan"
-        },
-        color_discrete_sequence=[BPS_BLUE]
+        }
     )
-    fig = style_fig(fig, title=f"Peringkat {indikator}")
+
+    fig.update_layout(
+        template="plotly_white"
+    )
 
     st.plotly_chart(
         fig,
@@ -617,11 +575,12 @@ elif menu == "Profil Kecamatan":
         labels={
             "Kategori": "Kategori",
             "Nilai": indikator_profil
-        },
-        color="Kategori",
-        color_discrete_sequence=[BPS_BLUE, BPS_ORANGE]
+        }
     )
-    fig = style_fig(fig, title=f"Perbandingan {indikator_profil}")
+
+    fig.update_layout(
+        template="plotly_white"
+    )
 
     st.plotly_chart(
         fig,
@@ -728,11 +687,16 @@ elif menu == "Bandingkan":
         ]
 
         fig = go.Figure()
-        warna_radar = [BPS_BLUE, BPS_ORANGE]
 
-        for i, kec in enumerate([kecamatan_1, kecamatan_2]):
+        for kec in [
+            kecamatan_1,
+            kecamatan_2
+        ]:
+
             nilai = data_norm[
-                data_norm[KOLOM_KECAMATAN] == kec
+                data_norm[
+                    KOLOM_KECAMATAN
+                ] == kec
             ][indikator_pilih].iloc[0].tolist()
 
             fig.add_trace(
@@ -740,22 +704,20 @@ elif menu == "Bandingkan":
                     r=nilai,
                     theta=indikator_pilih,
                     fill="toself",
-                    name=kec,
-                    line=dict(color=warna_radar[i], width=2),
-                    fillcolor=warna_radar[i],
-                    opacity=0.35
+                    name=kec
                 )
             )
 
         fig.update_layout(
             polar=dict(
-                radialaxis=dict(visible=True, range=[0, 100]),
-                bgcolor="white"
+                radialaxis=dict(
+                    visible=True,
+                    range=[0, 100]
+                )
             ),
             title="Radar Perbandingan Indikator",
             template="plotly_white"
         )
-        fig = style_fig(fig, title="Radar Perbandingan Indikator")
 
         st.plotly_chart(
             fig,
@@ -858,14 +820,9 @@ elif menu == "Cluster Kecamatan":
         data_k, x="Dim1", y="Dim2",
         color="Cluster", text=KOLOM_KECAMATAN,
         title="Sebaran Kecamatan Berdasarkan Cluster",
-        color_discrete_sequence=BPS_COLORS,
         template="plotly_white"
     )
-    fig.update_traces(
-        textposition="top center",
-        marker=dict(size=11, line=dict(width=1, color="white"))
-    )
-    fig = style_fig(fig, title="Sebaran Kecamatan Berdasarkan Cluster")
+    fig.update_traces(textposition="top center", marker_size=11)
     st.plotly_chart(fig, use_container_width=True)
 
     # 5) Anggota dan profil tiap cluster
@@ -933,18 +890,15 @@ if st.button("Jalankan Fuzzy C-Means"):
         st.dataframe(jumlah_cluster, use_container_width=True)
 
         st.write("### Grafik Hasil Pengelompokan")
-        fig_bar = px.bar(
-                jumlah_cluster,
-                x="Cluster", y="Jumlah Kecamatan",
-                color="Cluster", text="Jumlah Kecamatan",
-                title="Jumlah Kecamatan pada Setiap Cluster FCM",
-                color_discrete_sequence=BPS_COLORS,
-                template="plotly_white"
-            )
-        fig_bar = style_fig(fig_bar, title="Jumlah Kecamatan pada Setiap Cluster FCM")
-        fig_bar.update_layout(showlegend=False)
-        fig_bar.update_traces(textposition="outside")
-        st.plotly_chart(fig_bar, use_container_width=True)
+        fig = px.bar(
+            jumlah_cluster,
+            x="Cluster",
+            y="Jumlah Kecamatan",
+            color="Cluster",
+            text="Jumlah Kecamatan",
+            title="Jumlah Kecamatan pada Setiap Cluster FCM"
+        )
+        st.plotly_chart(fig, use_container_width=True)
 
 # =====================================================
 # 11. HALAMAN DATA PER SHEET
