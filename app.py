@@ -854,8 +854,8 @@ st.subheader("Pengelompokan Menggunakan Fuzzy C-Means")
 
 if st.button("Jalankan Fuzzy C-Means"):
     hasil = proses_fuzzy_cmeans(
-        df_cluster,
-        indikator_terpilih,
+        df_gabungan,
+        indikator_cluster,
         kolom_kecamatan="Kecamatan"
     )
 
