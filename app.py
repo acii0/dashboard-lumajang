@@ -56,6 +56,16 @@ st.set_page_config(
     layout="wide"
 )
 
+# Biar header tabel juga biru BPS
+st.markdown("""
+<style>
+    [data-testid="stDataFrame"] thead th {
+        background-color: #004A99 !important;
+        color: white !important;
+    }
+</style>
+""", unsafe_allow_html=True)
+
 FILE_EXCEL = "data_indikator_penduduk.xlsx"
 KOLOM_KECAMATAN = "Kecamatan"
 
@@ -931,10 +941,10 @@ if st.button("Jalankan Fuzzy C-Means"):
                 color_discrete_sequence=BPS_COLORS,
                 template="plotly_white"
             )
-            fig_bar = style_fig(fig_bar, title="Jumlah Kecamatan pada Setiap Cluster FCM")
-            fig_bar.update_layout(showlegend=False)
-            fig_bar.update_traces(textposition="outside")
-            st.plotly_chart(fig_bar, use_container_width=True)
+        fig_bar = style_fig(fig_bar, title="Jumlah Kecamatan pada Setiap Cluster FCM")
+        fig_bar.update_layout(showlegend=False)
+        fig_bar.update_traces(textposition="outside")
+        st.plotly_chart(fig_bar, use_container_width=True)
 
 # =====================================================
 # 11. HALAMAN DATA PER SHEET
